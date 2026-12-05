@@ -354,7 +354,7 @@ function Action:setIconTexture(texture, pos, size)
    ---@cast self auria.wheel.action
    local model = mod.lib.models.icon:copy("")
    model:setPrimaryTexture("CUSTOM", texture)
-   model:setUVMatrix(mod.lib.makeUVMat(texture, pos, size))
+   model:setUVMatrix(mod.lib.makeUVMat(texture, pos + 0.001, size - 0.002))
    self.icon = model
    self.iconRender = nil
    self:updateModel()

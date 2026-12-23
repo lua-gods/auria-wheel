@@ -16,6 +16,9 @@ Page.__index = function(t, i)
    return rawget(Page, i) or ActionMaker[i]
 end
 
+---@type {[string]: auria.wheel.page}
+local namedPages = {}
+
 ---@class auria.wheel.action
 local Action = {}
 
@@ -184,8 +187,10 @@ do
    end
 end
 
+---creates a page, optionally with name
+---@param name string?
 ---@return auria.wheel.page
-function mod.newPage()
+function mod.newPage(name)
    ---@class auria.wheel.page
    local obj = {
       ---@type auria.wheel.action[]
@@ -196,12 +201,24 @@ function mod.newPage()
       closeFunc = nil,
       ---@type number?
       groupSize = nil,
+      ---@type string?
+      title = name,
       currentGroup = 1,
       rotationOffset = 0,
       actionsRadius = 1,
    }
    setmetatable(obj, Page)
+   if name then
+      namedPages[name] = obj
+   end
    return obj
+end
+
+---returns page or nil if page has not been found
+---@param name string
+---@return auria.wheel.page?
+function mod.getPage(name)
+   return namedPages[name]
 end
 
 ---sets function with will be run when page is opened
@@ -400,6 +417,16 @@ function Action:onPress(func)
    return self
 end
 
+---sets function that will be run when this action is clicked with right mouse key
+---@generic self
+---@param self self
+---@param func? function
+---@return self
+function Action:onRightClick(func)
+   self.rightClick = func
+   return self
+end
+
 ---sets function that will be run when this action is released
 ---@generic self
 ---@param self self
@@ -478,6 +505,8 @@ function mod.lib.newAction(myType, page)
       page = nil,
       ---@type function?
       press = nil,
+      ---@type function?
+      rightClick = nil,
       ---@type function?
       release = nil,
       ---@type function?
@@ -811,6 +840,23 @@ function mod.clickAction(action, release)
    mod.lib.getActionData(action).press(action)
    if action.press then
       action.press()
+   end
+end
+
+---@param action auria.wheel.action?
+---@param release boolean?
+function mod.clickActionAlt(action, release)
+   if release then
+      return
+   end
+   if action and action.rightClick then
+      action.rightClick()
+      return
+   end
+   if textInputAction then
+      mod.lib.setInputAction()
+   else
+      mod.previousPage()
    end
 end
 
@@ -1189,14 +1235,13 @@ leftClickKey.release = function()
 end
 RightClickKey.press = function()
    if not isEnabled then return end
-   if textInputAction then
-      mod.lib.setInputAction()
-   else
-      mod.previousPage()
-   end
+   local action = mod.getSelectedAction()
+   mod.clickActionAlt(action)
    return true
 end
 RightClickKey.release = function()
+   local action = mod.getSelectedAction()
+   mod.clickActionAlt(action, true)
 end
 
 local scrollOffset = 0

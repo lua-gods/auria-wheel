@@ -82,7 +82,7 @@ mainPage:newSlider()
    :setIconItem("stone", "NONE")
 
 do
-   local page = wheel.newPage()
+   local page = wheel.newPage("breadcrumbs test")
    mainPage:newAction()
       :setPage(page)
       :setIconEmoji(":@auria:")
@@ -93,6 +93,11 @@ do
          :setPage(newPage)
       page = newPage
    end
+   wheel.getPage("breadcrumbs test"):newAction()
+      :setTitle("right click")
+      :setIconEmoji(":tree:")
+      :onPress(function() print("left") end)
+      :onRightClick(function() print("right") end)
 end
 
 mainPage:newTextInput()

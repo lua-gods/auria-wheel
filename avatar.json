@@ -1,6 +1,7 @@
 {
    "name": "action wheel",
    "color": "#519ab8",
+   "badge_color_donator": "#519ab8",
    "authors": [
       "AuriaFoxGirl"
    ]

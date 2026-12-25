@@ -56,6 +56,11 @@ local function updateModel(action)
       model:addChild(outline)
       popup.data.outline = outline
    end
+   if wheel.lib.getInputAction() == action then
+      popup.data.outline:setOpacity(1)
+   else
+      popup.data.outline:setOpacity(0.7)
+   end
 
    if action.text == "" and action.defaultText then
       popup.data.textTask:setText(toJson{text = action.defaultText, color = "gray"})
@@ -95,8 +100,13 @@ end
 function api.press(action)
    local popup = wheel.lib.makeActionPopup(action, true)
    if popup then
-      popup.data.blinkTime = -12
-      wheel.lib.setInputAction(action)
+      local inputAction = wheel.lib.getInputAction()
+      if action == inputAction then
+         wheel.lib.setInputAction()
+      else
+         popup.data.blinkTime = -12
+         wheel.lib.setInputAction(action)
+      end
    end
 end
 
@@ -115,6 +125,7 @@ function api.textInputChanged(action, state)
    if not popup then
       return
    end
+   updateModel(action)
    if state then
       popup.data.prevText = action.text
    else
@@ -122,6 +133,7 @@ function api.textInputChanged(action, state)
       if prevText and action.text ~= prevText and action.textChangeFinished then
          action.textChangeFinished(action.text, prevText)
       end
+      wheel.lib.playSound("confirm")
    end
 end
 

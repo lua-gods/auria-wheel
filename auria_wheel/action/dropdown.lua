@@ -106,6 +106,7 @@ function api.release(action)
    if not popup then return end
    popup.data.startValue = action.value
    popup.data.mouseStart = nil
+   wheel.lib.playSound("confirm")
 end
 
 ---@param action auria.wheel.action.dropdown
@@ -163,6 +164,7 @@ function api.actionRender(action, delta)
    if not popup.data.startValue then return end
    local newValue = getNewValue(action, popup)
    if action.value == newValue then return end
+   wheel.lib.playSound("select")
    updateChoiceModel(popup.data.choices[action.value], false)
    updateChoiceModel(popup.data.choices[newValue], true)
    action.value = newValue

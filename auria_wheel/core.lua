@@ -75,6 +75,8 @@ local RightClickKey = keybinds:of("wheel - Right click", "key.mouse.right")
 local actionTypes = {}
 
 local blurApplied = nil
+local bgOverlayColor = mod.conf.overlayColor
+local bgOldOverlayColor = bgOverlayColor
 
 local pageAngleOffsets = {
    [1] = math.rad(-90),
@@ -108,13 +110,14 @@ function mod.lib.setInputAction(action)
    if action == textInputAction then
       return
    end
-   if textInputAction then
-      local typeData = mod.lib.getActionData(textInputAction)
+   local oldAction = textInputAction
+   textInputAction = action
+   if oldAction then
+      local typeData = mod.lib.getActionData(oldAction)
       if typeData.textInputChanged then
-         typeData.textInputChanged(textInputAction, false)
+         typeData.textInputChanged(oldAction, false)
       end
    end
-   textInputAction = action
    if action then
       keybindToggleMode = true
       if mod.conf.keybind:isPressed() then
@@ -132,13 +135,37 @@ function mod.lib.getInputAction()
    return textInputAction
 end
 
+---@param name string
+function mod.lib.playSound(name)
+   if mod.conf.soundsVolume < 0.01 then
+      return
+   end
+   local soundData = mod.conf.sounds[name]
+   if not soundData then
+      return
+   end
+   local sound = soundData[1]
+   local pitch = soundData[2] or 1
+   local volume = soundData[3] or 1
+   volume = volume * mod.conf.soundsVolume
+   sounds[sound]
+      :pitch(pitch)
+      :volume(volume)
+      :pos(client.getCameraPos())
+      :setSubtitle("auria wheel")
+      :play()
+end
+
 function mod.setEnabled(state)
    if state == isEnabled then
       return
    end
    isEnabled = state
    host:setUnlockCursor(state)
-   if not isEnabled then
+   if isEnabled then
+      mod.lib.playSound("open")
+   else
+      mod.lib.playSound("close")
       mod.lib.setInputAction()
    end
 end
@@ -489,6 +516,16 @@ function Action:setPage(page)
    return self
 end
 
+---sets color of background when action is hovered
+---@generic self
+---@param self self
+---@param color Vector3|Vector4|nil
+---@return self
+function Action:setHoverColor(color)
+   self.hoverColor = color
+   return self
+end
+
 ---makes action with specified type
 ---@param myType string
 ---@param page? auria.wheel.page|auria.wheel.action_maker
@@ -515,6 +552,8 @@ function mod.lib.newAction(myType, page)
       deselect = nil,
       ---@type fun(dir: number)?
       scroll = nil,
+      ---@type Vector3|Vector4|nil
+      hoverColor = nil,
       type = myType,
       ---@type auria.wheel.action.render?
       renderData = nil,
@@ -776,7 +815,7 @@ function Page:setTitle(text)
    return self
 end
 
----creates popup for action
+---creates popup for action, returns if was just opened
 ---@param action auria.wheel.action
 ---@param time number|boolean|nil
 ---@return auria.wheel.action_popup?, boolean?
@@ -841,6 +880,7 @@ function mod.clickAction(action, release)
    if action.press then
       action.press()
    end
+   mod.lib.playSound("press")
 end
 
 ---@param action auria.wheel.action?
@@ -850,6 +890,7 @@ function mod.clickActionAlt(action, release)
       return
    end
    if action and action.rightClick then
+      mod.lib.playSound("press")
       action.rightClick()
       return
    end
@@ -990,6 +1031,7 @@ local function setSelectedAction(page, i)
       if action.select then
          action.select()
       end
+      mod.lib.playSound("hover")
    end
 end
 
@@ -1006,6 +1048,7 @@ function Page:setCurrentGroup(n)
       local rot = n - old
       group.rot = rot
       group.oldRot = rot
+      mod.lib.playSound("pageGroupChange")
    end
    updatePageGroupIndicator(self)
    return self
@@ -1046,6 +1089,22 @@ end
 function Page:setRadius(n)
    self.actionsRadius = n
    return self
+end
+
+---@param c1 Vector4
+---@param c2 Vector4
+---@param t number
+---@return Vector4
+local function lerpColorWithAlpha(c1, c2, t)
+   c1 = c1:copy()
+   c2 = c2:copy()
+   c1.xyz = c1.xyz * c1.a
+   c2.xyz = c2.xyz * c2.a
+   local c = math.lerp(c1, c2, t) --[[@as Vector4]]
+   if c.a > 0.001 then
+      c.xyz = c.xyz / c.a
+   end
+   return c
 end
 
 function events.tick()
@@ -1120,6 +1179,18 @@ function events.tick()
          getRenderPage(previewPage)
       end
    end
+   -- bg color
+   local newBgOverlayColor = mod.conf.overlayColor
+   if selectedAction and selectedAction.hoverColor then
+      local color = selectedAction.hoverColor
+      if type(color) == "Vector3" then
+         newBgOverlayColor = color:augmented(newBgOverlayColor.a)
+      else
+         newBgOverlayColor = color
+      end
+   end
+   bgOldOverlayColor = bgOverlayColor
+   bgOverlayColor = lerpColorWithAlpha(bgOverlayColor, newBgOverlayColor, 0.4)
    -- update pages
    for page, data in pairs(renderedPages) do
       local target = 0
@@ -1476,9 +1547,11 @@ hudModelRoot.preRender = function(delta)
    local winSize = client.getScaledWindowSize()
    local centerOffset = vec(-winSize.x * 0.5, -winSize.y * 0.5, 0)
    hudModel:setPos(centerOffset)
+   local overlayColor = lerpColorWithAlpha(bgOldOverlayColor, bgOverlayColor, delta)
+   overlayColor.a = overlayColor.a * globalVisible
    hudOverlay:setPos(vec(0, 0, 50) - centerOffset)
       :setScale((winSize / myTextureSize):augmented(0))
-      :setColor(mod.conf.overlayColor * vec(1, 1, 1, globalVisible))
+      :setColor(overlayColor)
    if currentPage then
       getRenderPage(currentPage)
    end

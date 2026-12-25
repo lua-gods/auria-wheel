@@ -71,6 +71,7 @@ function api.createPopup(action, popup)
       bg = bgModel,
       textX = textX,
       textY = textY,
+      soundDelay = 0,
    }
    popup.size = vec(bgSize.x, bgSize.y, bgSize.x, bgSize.y) * 0.5
 end
@@ -166,6 +167,7 @@ end
 function api.popupClosed(action, popup)
    if popup.data.pos then
       updateSliderValues(action, popup)
+      wheel.lib.playSound("confirm")
       popup.data.pos = nil
    end
    popup.data.mouseStart = nil
@@ -180,6 +182,10 @@ function api.actionRender(action, delta)
    local newPos = getUnmappedSliderPos(action, popup, wheel.lib.getMousePos())
    if popup.data.pos == newPos then return end
    popup.data.pos = newPos
+   if popup.data.soundDelay == 0 then
+      popup.data.soundDelay = 1
+      wheel.lib.playSound("slide")
+   end
    updateSliderValues(action, popup)
    if action.valueChange then
       action.valueChange(action.value, action.valueY)
@@ -198,6 +204,14 @@ function api.actionRender(action, delta)
    end
    local modelPos = vec(-pos.x, pos.y - 1) * action.backgroundSize - action.backgroundSize * -0.5
    popup.model.indicator:setPos(modelPos:augmented(0))
+end
+
+function api.actionTick(action)
+   local renderData = action.renderData
+   if not renderData then return end
+   local popup = renderData.popup
+   if not popup then return end
+   popup.data.soundDelay = math.max(popup.data.soundDelay - 1, 0)
 end
 
 ---creates new slider

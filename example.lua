@@ -52,9 +52,11 @@ do
    local page2 = wheel.newPage()
    for a = 1, 10 do
       local page3 = wheel.newPage()
+      local color = vectors.hsvToRGB((a - 1) / 10, 0.5, 0.5)
       page2:newAction()
          :setPage(page3)
          :setTitle(a.." actions")
+         :setHoverColor(color)
       for b = 1, a do
          page3:newToggle()
             :setTitle("action: "..b)

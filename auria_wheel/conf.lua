@@ -14,7 +14,7 @@ local conf = {
 
    -- sounds volume, set to 0 to disable
    soundsVolume = 1,
-   ---@type {[string]: Minecraft.soundID|string|{[1]: Minecraft.soundID|string, [2]: number, [3]: number}}
+   ---@type {[string]: {[1]: Minecraft.soundID|string, [2]: number, [3]: number}}
    sounds = {
       open = {"minecraft:ui.toast.in", 1, 0.8},
       close = {"minecraft:ui.toast.out", 1, 0.6},

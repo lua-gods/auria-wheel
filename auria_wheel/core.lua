@@ -153,6 +153,7 @@ function mod.lib.playSound(name)
       :volume(volume)
       :pos(client.getCameraPos())
       :setSubtitle("auria wheel")
+      :setAttenuation(50)
       :play()
 end
 
